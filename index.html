@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dr. Modali Learning Labs — Genetics Lab 1</title>
+
+<style>
+  /* =========================================
+     DR. MODALI LEARNING LABS (DMLL)
+     GENETICS SERIES — LAB 1
+     "THE GENOME PROTOCOL"
+     -----------------------------------------
+     OPTION A AUDIO:
+     Put GVL1.mp3 in the SAME folder as this HTML.
+     Music starts when you click INITIALIZE (Matrix splash starts),
+     and a toggle remains available throughout.
+     ========================================= */
+
+  :root {
+    --bg: #000000;
+    --primary: #a55a00;
+    --secondary: #5e8c85;     /* turquoise base */
+    --bright: #a8fff5;        /* high-legibility cyan */
+    --accent: #ff8585;        /* pastel red */
+    --accent-blue: #a0e0ff;
+    --good: #0aff0a;
+    --bad: #ff003c;
+    --panel: rgba(0,0,0,0.95);
+    --font: "Consolas","Courier New",monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; width: 100%;
+    background: var(--bg);
+    color: var(--bright);
+    font-family: var(--font);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* scanlines */
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,0,0.15) 0px,
+      rgba(0,0,0,0.15) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* Screens */
+  .screen {
+    position: absolute; inset: 0;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    background: var(--bg);
+    z-index: 10;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  .screen.active { display: flex; opacity: 1; }
+
+  /* Titles */
+  .title-lab-name {
+    font-size: 1.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--secondary);
+    text-shadow: 0 0 5px var(--secondary);
+    margin-bottom: 18px;
+    font-weight: 900;
+    text-align: center;
+  }
+  .subtitle-lab {
+    font-size: 1.15rem;
+    color: #fff;
+    margin-bottom: 36px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0.9;
+    text-align: center;
+  }
+  .title-game-name {
+    font-size: 3.2rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-shadow: 0 0 15px rgba(255,133,133,0.6);
+    font-weight: 900;
+    margin-bottom: 26px;
+    text-align: center;
+    line-height: 1.05;
+    position: relative;
+    z-index: 50;
+    animation: gentlePulse 4s infinite ease-in-out;
+  }
+  @keyframes gentlePulse {
+    0%, 100% { transform: scale(1); text-shadow: 0 0 10px rgba(255,133,133,0.4); }
+    50% { transform: scale(1.02); text-shadow: 0 0 25px rgba(255,133,133,0.8); }
+  }
+
+  /* Buttons */
+  .btn {
+    background-color: var(--secondary);
+    border: 2px solid #fff;
+    color: #000;
+    padding: 15px 50px;
+    font-size: 1.2rem;
+    font-family: var(--font);
+    font-weight: 900;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 0 10px var(--secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 10px;
+    position: relative;
+    z-index: 50;
+  }
+  .btn:hover {
+    transform: scale(1.05);
+    background-color: #fff;
+    box-shadow: 0 0 25px #fff;
+  }
+
+  .btn-mute {
+    background: transparent;
+    border: 1px solid var(--secondary);
+    color: var(--secondary);
+    padding: 5px 15px;
+    cursor: pointer;
+    font-family: var(--font);
+    font-weight: 900;
+    font-size: 1rem;
+    transition: 0.2s;
+  }
+  .btn-mute:hover { background: var(--secondary); color: #000; }
+
+  input.cyber-input {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--secondary);
+    color: var(--bright);
+    font-family: var(--font);
+    font-size: 1.5rem;
+    width: 360px;
+    padding: 10px;
+    text-align: center;
+    outline: none;
+    text-transform: uppercase;
+    margin-bottom: 26px;
+    position: relative;
+    z-index: 50;
+  }
+  input.cyber-input::placeholder { color: #555; }
+
+  /* Matrix Layer */
+  #matrix-layer {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none;
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+  }
+  .m-text {
+    font-size: 2.2rem;
+    color: #fff;
+    text-transform: uppercase;
+    font-weight: 900;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: all 0.4s;
+    text-align: center;
+    padding: 0 20px;
+  }
+  .m-hit {
+    opacity: 1;
+    transform: scale(1.05);
+    text-shadow: 0 0 25px var(--secondary);
+  }
+  .m-blast {
+    opacity: 0;
+    transform: scale(4);
+    filter: blur(30px);
+    transition: all 0.6s ease-in;
+  }
+
+  /* Vortex */
+  #vortex-container {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .vortex-item {
+    position: absolute;
+    color: var(--secondary);
+    font-weight: 900;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    opacity: 0;
+    text-shadow: 0 0 5px var(--secondary);
+    will-change: transform, opacity;
+    animation: vortexSpiral 40s infinite linear;
+  }
+  @keyframes vortexSpiral {
+    0%   { transform: rotate(var(--angle)) translateX(280px) rotate(calc(-1 * var(--angle))) scale(0.4); opacity: 0; }
+    5%   { opacity: 0; }
+    15%  { opacity: 1; }
+    100% { transform: rotate(calc(var(--angle) + 240deg)) translateX(1300px) rotate(calc(-1 * (var(--angle) + 240deg))) scale(2.2); opacity: 0; }
+  }
+
+  /* LAB UI */
+  .hud-bar {
+    position: absolute;
+    top: 20px; left: 25px; right: 25px;
+    border-radius: 10px;
+    border: 2px solid var(--secondary);
+    background: var(--panel);
+    padding: 15px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--bright);
+    text-shadow: 0 0 5px var(--secondary);
+    box-shadow: 0 0 8px var(--secondary);
+    z-index: 100;
+  }
+
+  .brief-panel {
+    position: absolute;
+    top: 100px;
+    right: 25px;
+    width: 400px;
+    height: 75vh;
+    border: 2px solid var(--secondary);
+    background: var(--panel);
+    padding: 20px;
+    font-size: 1rem;
+    overflow-y: auto;
+    z-index: 50;
+    line-height: 1.5;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.5);
+  }
+  .brief-entry {
+    margin-bottom: 18px;
+    border-left: 3px solid var(--accent);
+    padding-left: 10px;
+    animation: slideIn 0.3s;
+    color: #ddd;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateX(10px); } to { opacity:1; transform: translateX(0); } }
+
+  #stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+
+  /* Quiz box */
+  #quiz-box {
+    position: absolute;
+    bottom: 30px;
+    left: 30px;
+    width: 640px;
+    background: rgba(0,0,0,0.98);
+    border: 2px solid var(--accent-blue);
+    padding: 25px;
+    z-index: 2000;
+    display: none;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(160,224,255,0.2);
+  }
+  .q-text {
+    font-size: 1.3rem;
+    color: var(--accent-blue);
+    margin-bottom: 20px;
+    font-weight: 900;
+  }
+  .opt-btn {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    margin: 10px 0;
+    background: #000;
+    border: 1px solid var(--secondary);
+    color: #fff;
+    cursor: pointer;
+    text-align: left;
+    font-size: 1.1rem;
+    font-family: var(--font);
+    transition: 0.2s;
+    border-radius: 5px;
+  }
+  .opt-btn:hover { background: var(--secondary); color: #000; font-weight: 900; }
+  .correct { border: 2px solid var(--good) !important; color: var(--good) !important; box-shadow: 0 0 15px var(--good); }
+  .wrong { border: 2px solid var(--bad) !important; color: var(--bad) !important; box-shadow: 0 0 15px var(--bad); }
+
+  #next-btn {
+    position: absolute;
+    bottom: 40px;
+    right: 30px;
+    padding: 15px 40px;
+    font-size: 1.1rem;
+    z-index: 500;
+  }
+
+  /* REPORT CARD (print mode) */
+  #report-card {
+    background: #fff;
+    color: #000;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    padding: 40px;
+    text-align: left;
+    z-index: 9000;
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+  }
+  #report-card.active { display: block !important; }
+
+  .worksheet-header {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 2px solid #000;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    gap: 20px;
+  }
+  .worksheet-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    font-size: 0.95rem;
+  }
+  .worksheet-table th, .worksheet-table td {
+    border: 1px solid #ccc;
+    padding: 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .worksheet-table th { background: #eee; font-weight: 800; }
+  .status-pass { color: green; font-weight: 800; }
+  .status-fail { color: red; font-weight: 800; }
+
+  @media print {
+    body * { visibility: hidden; }
+    #report-card, #report-card * { visibility: visible; }
+    #report-card { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 20px; overflow: visible; }
+    .btn, .btn-mute { display: none !important; }
+  }
+
+  /* ========= GENETICS VISUAL ASSETS (procedural) ========= */
+
+  /* Center “display module” area inside stage */
+  .stage-center {
+    position: absolute;
+    top: 110px; left: 25px;
+    right: 460px; bottom: 120px;
+    border: 2px solid rgba(94,140,133,0.35);
+    border-radius: 14px;
+    background: rgba(5,5,8,0.45);
+    box-shadow: 0 0 20px rgba(94,140,133,0.12);
+    overflow: hidden;
+  }
+
+  .viz-titlebar {
+    height: 46px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px;
+    border-bottom: 1px solid rgba(94,140,133,0.35);
+    color: var(--bright);
+    background: rgba(0,0,0,0.55);
+    font-weight: 900;
+    letter-spacing: 1px;
+  }
+
+  .viz-body {
+    position: absolute;
+    top: 46px; left: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* DNA ladder */
+  .dna {
+    position: relative;
+    width: 320px; height: 420px;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .dna.show { opacity: 1; transform: scale(1); }
+  .dna::before, .dna::after {
+    content:"";
+    position:absolute; top:0; bottom:0;
+    width: 6px;
+    border-radius: 6px;
+    box-shadow: 0 0 12px rgba(94,140,133,0.55);
+    background: linear-gradient(to bottom, rgba(94,140,133,0.9), rgba(160,224,255,0.65));
+  }
+  .dna::before { left: 70px; }
+  .dna::after { right: 70px; }
+  .rung {
+    position:absolute;
+    left: 86px;
+    right: 86px;
+    height: 6px;
+    border-radius: 6px;
+    background: rgba(255,133,133,0.9);
+    box-shadow: 0 0 10px rgba(255,133,133,0.55);
+    transform-origin: center;
+    animation: wobble 3s infinite ease-in-out;
+  }
+  @keyframes wobble {
+    0%,100%{ transform: rotate(-2deg); opacity: .85; }
+    50%{ transform: rotate(2deg); opacity: 1; }
+  }
+
+  /* Highlight gene segment */
+  .gene-highlight {
+    position:absolute;
+    left: 35px;
+    right: 35px;
+    height: 80px;
+    border: 2px dashed rgba(160,224,255,0.9);
+    border-radius: 10px;
+    box-shadow: 0 0 18px rgba(160,224,255,0.25);
+    opacity: 0;
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  .gene-highlight.show { opacity: 1; transform: translateY(0); }
+
+  /* Histone beads */
+  .histone-row {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    width: 560px;
+    justify-content: center;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .histone-row.show { opacity: 1; transform: translateY(0); }
+  .bead {
+    width: 58px; height: 58px;
+    border-radius: 50%;
+    border: 2px solid rgba(94,140,133,0.8);
+    background: radial-gradient(circle at 30% 30%, rgba(160,224,255,0.6), rgba(0,0,0,0.85));
+    box-shadow: 0 0 18px rgba(94,140,133,0.25);
+    position: relative;
+  }
+  .wrap {
+    position:absolute; inset:-8px;
+    border: 2px dashed rgba(255,133,133,0.6);
+    border-radius: 50%;
+    animation: spin 6s linear infinite;
+  }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* Chromosome (X) */
+  .chromosome {
+    width: 320px; height: 320px;
+    position: relative;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .chromosome.show { opacity: 1; transform: scale(1); }
+
+  .arm {
+    position:absolute;
+    top: 40px; bottom: 40px;
+    left: 50%;
+    width: 26px;
+    border-radius: 18px;
+    background: linear-gradient(to bottom, rgba(160,224,255,0.75), rgba(94,140,133,0.9));
+    box-shadow: 0 0 16px rgba(94,140,133,0.25);
+  }
+  .arm.a1 { transform: translateX(-50%) rotate(32deg); }
+  .arm.a2 { transform: translateX(-50%) rotate(-32deg); }
+  .centromere {
+    position:absolute;
+    left: 50%; top: 50%;
+    width: 46px; height: 46px;
+    transform: translate(-50%,-50%);
+    border-radius: 50%;
+    border: 2px solid rgba(255,133,133,0.9);
+    box-shadow: 0 0 18px rgba(255,133,133,0.35);
+    background: rgba(0,0,0,0.6);
+  }
+
+  /* Replication fork */
+  .fork {
+    width: 560px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 22px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .fork.show { opacity: 1; transform: translateY(0); }
+  .strand {
+    width: 220px; height: 300px;
+    border-radius: 14px;
+    border: 2px solid rgba(94,140,133,0.6);
+    background: rgba(0,0,0,0.55);
+    position: relative;
+    overflow: hidden;
+  }
+  .strand .rail {
+    position:absolute; top: 20px; bottom: 20px;
+    width: 6px; border-radius: 6px;
+    background: rgba(94,140,133,0.95);
+    box-shadow: 0 0 10px rgba(94,140,133,0.4);
+  }
+  .strand .rail.l { left: 40px; }
+  .strand .rail.r { right: 40px; }
+  .unzipping {
+    position:absolute;
+    left: 50%; top: 20px; bottom: 20px;
+    width: 2px;
+    transform: translateX(-50%);
+    background: rgba(255,133,133,0.8);
+    box-shadow: 0 0 12px rgba(255,133,133,0.35);
+    animation: unzip 2.8s infinite ease-in-out;
+  }
+  @keyframes unzip {
+    0%,100%{ opacity: 0.2; }
+    50%{ opacity: 1; }
+  }
+  .arrow-big {
+    font-size: 3rem;
+    color: var(--accent-blue);
+    text-shadow: 0 0 15px rgba(160,224,255,0.35);
+  }
+
+  /* Timeline bar (G1 S G2 M) */
+  .timeline {
+    width: 620px;
+    border: 2px solid rgba(94,140,133,0.55);
+    border-radius: 14px;
+    padding: 18px;
+    background: rgba(0,0,0,0.55);
+    box-shadow: 0 0 18px rgba(94,140,133,0.18);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .timeline.show { opacity: 1; transform: translateY(0); }
+  .tl-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  .tl-box {
+    border: 1px solid rgba(160,224,255,0.3);
+    border-radius: 12px;
+    padding: 18px 10px;
+    text-align: center;
+    color: #fff;
+    font-weight: 900;
+    background: rgba(5,5,8,0.75);
+  }
+  .tl-box.active {
+    border-color: rgba(160,224,255,0.9);
+    box-shadow: 0 0 18px rgba(160,224,255,0.18);
+    color: var(--accent-blue);
+  }
+  .tl-caption {
+    margin-top: 12px;
+    color: #ddd;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+
+  /* Counters (chromosome count + DNA content) */
+  .counters {
+    width: 620px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .counters.show { opacity: 1; transform: translateY(0); }
+  .counter {
+    border: 2px solid rgba(94,140,133,0.55);
+    border-radius: 14px;
+    padding: 16px;
+    background: rgba(0,0,0,0.55);
+    box-shadow: 0 0 18px rgba(94,140,133,0.14);
+  }
+  .counter .label { color: #fff; font-weight: 900; letter-spacing: 1px; }
+  .counter .value { margin-top: 10px; font-size: 2.2rem; color: var(--accent-blue); font-weight: 900; }
+  .counter .sub { margin-top: 6px; color: #ccc; font-size: 0.95rem; line-height: 1.35; }
+
+  /* Mutation panel */
+  .mutation {
+    width: 620px;
+    border: 2px solid rgba(255,133,133,0.65);
+    border-radius: 14px;
+    padding: 18px;
+    background: rgba(0,0,0,0.55);
+    box-shadow: 0 0 18px rgba(255,133,133,0.14);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .mutation.show { opacity: 1; transform: translateY(0); }
+  .seq {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .base {
+    padding: 10px 0;
+    text-align: center;
+    border-radius: 10px;
+    font-weight: 900;
+    color: #000;
+    background: var(--secondary);
+    box-shadow: 0 0 12px rgba(94,140,133,0.18);
+  }
+  .base.mut { background: var(--accent); box-shadow: 0 0 18px rgba(255,133,133,0.2); }
+  .mut-caption { margin-top: 14px; color: #ddd; line-height: 1.4; }
+
+  /* Nondisjunction split */
+  .split {
+    width: 620px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .split.show { opacity: 1; transform: translateY(0); }
+  .cellbox {
+    border: 2px solid rgba(94,140,133,0.55);
+    border-radius: 14px;
+    padding: 16px;
+    background: rgba(0,0,0,0.55);
+    min-height: 220px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cellbox.bad { border-color: rgba(255,133,133,0.8); }
+  .cellbox .t { color: #fff; font-weight: 900; letter-spacing: 1px; }
+  .chrom-dot {
+    width: 18px; height: 48px;
+    border-radius: 14px;
+    background: rgba(160,224,255,0.85);
+    box-shadow: 0 0 12px rgba(160,224,255,0.2);
+    display: inline-block;
+    margin: 10px 8px 0 0;
+  }
+  .chrom-dot.extra { background: rgba(255,133,133,0.95); box-shadow: 0 0 14px rgba(255,133,133,0.25); }
+
+  /* Checkpoint gates */
+  .gates {
+    width: 620px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .gates.show { opacity: 1; transform: translateY(0); }
+  .gate {
+    border: 2px solid rgba(94,140,133,0.55);
+    border-radius: 14px;
+    padding: 16px;
+    background: rgba(0,0,0,0.55);
+    text-align: center;
+    color: #fff;
+  }
+  .gate .gtitle { font-weight: 900; color: var(--accent-blue); }
+  .gate .gsub { margin-top: 10px; color: #ccc; line-height: 1.35; font-size: 0.95rem; }
+
+  /* Mission complete */
+  .complete {
+    width: 620px;
+    border: 2px solid rgba(10,255,10,0.55);
+    border-radius: 14px;
+    padding: 22px;
+    background: rgba(0,0,0,0.55);
+    box-shadow: 0 0 20px rgba(10,255,10,0.12);
+    text-align: center;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  .complete.show { opacity: 1; transform: translateY(0); }
+  .complete h2 { color: var(--good); font-family: var(--font); letter-spacing: 2px; }
+  .complete p { margin-top: 12px; color: #ddd; line-height: 1.4; }
+</style>
+</head>
+
+<body>
+
+<!-- OPTION A AUDIO: same folder as HTML -->
+<audio id="bgm" loop>
+  <source src="GVL1.mp3" type="audio/mpeg">
+</audio>
+
+<!-- SCREEN 1: Splash -->
+<div id="s1" class="screen active">
+  <div class="title-lab-name">DR. MODALI LEARNING LABS</div>
+  <div class="subtitle-lab" style="color: var(--secondary); text-shadow: 0 0 10px var(--secondary);">
+    GENETICS SERIES: LAB 1
+  </div>
+  <button class="btn" onclick="Engine.runMatrixSplash()">INITIALIZE</button>
+</div>
+
+<!-- Matrix Layer -->
+<div id="matrix-layer">
+  <div class="m-text" id="mt">DR. MODALI LEARNING LABS PRODUCTIONS</div>
+</div>
+
+<!-- SCREEN 3: Login + Vortex -->
+<div id="s3" class="screen">
+  <div id="vortex-container"></div>
+  <div style="z-index: 20; text-align: center; position: relative;">
+    <div class="subtitle-lab" style="color: var(--secondary); margin-bottom: 10px;">
+      GENETICS LAB 1
+    </div>
+    <div class="title-game-name">THE GENOME<br>PROTOCOL</div>
+    <div class="subtitle-lab" style="margin-bottom: 20px; opacity: .85;">
+      INFORMATION IN THE CELL
+    </div>
+    <input type="text" id="un" class="cyber-input" placeholder="OPERATOR NAME" autocomplete="off">
+    <br>
+    <button class="btn" onclick="Engine.goLab()">START MISSION</button>
+  </div>
+</div>
+
+<!-- SCREEN 4: LAB -->
+<div id="lab" class="screen">
+  <div class="hud-bar">
+    <div style="font-weight: 900; font-size: 1.2rem; color: var(--accent);">
+      GENETICS LAB 1
+    </div>
+    <div style="font-weight: 900; display:flex; align-items:center; gap: 18px;">
+      <button class="btn-mute" onclick="Engine.toggleAudio()" id="mute-btn">🔊 MUSIC: ON</button>
+      <span id="status-face" style="font-size: 2rem; color: #fff;">^◡^</span>
+      <span>OPERATOR: <span id="op-disp">---</span></span>
+      <span>SCORE: <span id="score-disp">0</span></span>
+    </div>
+  </div>
+
+  <div class="brief-panel">
+    <div style="color: var(--accent-blue); font-weight: 900; margin-bottom: 15px; border-bottom: 1px solid var(--secondary); padding-bottom: 6px;">
+      MISSION BRIEF
+    </div>
+    <div id="brief-txt"></div>
+  </div>
+
+  <div id="stage">
+    <div class="stage-center">
+      <div class="viz-titlebar">
+        <span id="viz-title">SYSTEM ONLINE</span>
+        <span style="opacity:.8;">DMLL // GENETICS</span>
+      </div>
+      <div class="viz-body" id="viz-body">
+        <!-- procedural visuals injected here -->
+      </div>
+    </div>
+  </div>
+
+  <div id="quiz-box">
+    <div id="q-txt" class="q-text"></div>
+    <div id="q-opts"></div>
+  </div>
+
+  <button id="next-btn" class="btn" onclick="Engine.step()">EXECUTE SEQUENCE >></button>
+</div>
+
+<!-- SCREEN 5: REPORT -->
+<div id="report-card" class="screen">
+  <div class="worksheet-header">
+    <div>
+      <h1 style="margin:0;">GENETICS LAB 1: PERFORMANCE RECORD</h1>
+      <h3 style="margin:6px 0 0 0;">Dr. Modali Learning Labs</h3>
+      <p style="margin:10px 0 0 0; color:#333;">
+        Certification of completion for “THE GENOME PROTOCOL: Information in the Cell”
+      </p>
+    </div>
+    <div style="text-align:right;">
+      <p><strong>STUDENT:</strong> <span id="rep-name"></span></p>
+      <p><strong>DATE:</strong> <span id="rep-date"></span></p>
+      <p><strong>SCORE:</strong> <span id="rep-score"></span></p>
+    </div>
+  </div>
+
+  <div id="worksheet-content"></div>
+
+  <br><br>
+  <div style="text-align:center;">
+    <p><i>This document certifies completion of the virtual laboratory module.</i></p>
+    <button class="btn" onclick="window.print()">DOWNLOAD / PRINT PDF</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   ENGINE — matches your DMLL anatomy/histo pattern:
+   - click INITIALIZE -> Matrix splash (music starts here)
+   - Login
+   - HUD + Brief log + Stage visuals
+   - Quiz after each step
+   - Results array -> printable report card
+   ========================================================= */
+
+const Engine = {
+  idx: 0,
+  score: 0,
+  total: 0,
+  op: "",
+  audioOn: true,
+  results: [],
+
+  syllabus: [
+    "DNA","GENE","GENOME","CHROMATIN","HISTONE","CHROMOSOME","CHROMATID","NUCLEUS",
+    "BASE PAIR","A-T","C-G","REPLICATION","SEMICONSERVATIVE","S PHASE","CELL CYCLE",
+    "MITOSIS","CENTROMERE","CHECKPOINTS","MUTATION","NONDISJUNCTION"
+  ],
+
+  data: [
+    {
+      event: "DNA IS INFORMATION",
+      txt: "DNA is a digital instruction set. It stores heritable information used to build and regulate cells.",
+      q: "What is the primary biological role of DNA?",
+      opts: [
+        "It performs most enzymatic reactions",
+        "It stores heritable genetic information",
+        "It transports proteins",
+        "It produces ATP"
+      ],
+      ans: 1,
+      why: "DNA stores genetic information; proteins perform most cellular work.",
+      anim: () => VIZ.dna()
+    },
+    {
+      event: "GENE VS GENOME",
+      txt: "A gene is a functional segment of DNA. The genome is the complete DNA set of an organism.",
+      q: "Which best defines a gene?",
+      opts: [
+        "The entire DNA content of a cell",
+        "A DNA segment with functional output",
+        "A chromosome",
+        "A histone protein"
+      ],
+      ans: 1,
+      why: "Genes are functional DNA segments; the genome is the total DNA.",
+      anim: () => VIZ.gene()
+    },
+    {
+      event: "CHROMATIN PACKAGING",
+      txt: "DNA wraps around histones to form chromatin, allowing dense packing and regulation.",
+      q: "Why must DNA be packaged into chromatin?",
+      opts: [
+        "To increase mutation rate",
+        "To fit DNA into the nucleus and regulate access",
+        "To convert DNA into RNA",
+        "To destroy damaged DNA"
+      ],
+      ans: 1,
+      why: "Chromatin packing enables nuclear storage and gene regulation.",
+      anim: () => VIZ.histone()
+    },
+    {
+      event: "CHROMOSOME VS CHROMATID",
+      txt: "After replication, each chromosome consists of two sister chromatids joined at the centromere.",
+      q: "What is a sister chromatid?",
+      opts: [
+        "A homologous chromosome",
+        "An identical copy of a chromosome",
+        "A mutation site",
+        "A spindle fiber"
+      ],
+      ans: 1,
+      why: "Sister chromatids are identical copies formed during replication.",
+      anim: () => VIZ.chromosome()
+    },
+    {
+      event: "SEMICONSERVATIVE REPLICATION",
+      txt: "Each new DNA molecule retains one original strand and synthesizes one new strand.",
+      q: "What does semiconservative replication mean?",
+      opts: [
+        "DNA is copied randomly",
+        "Each daughter DNA has one old and one new strand",
+        "Only half the genome is copied",
+        "Replication destroys original DNA"
+      ],
+      ans: 1,
+      why: "Semiconservative replication preserves one parental strand.",
+      anim: () => VIZ.replication()
+    },
+    {
+      event: "S PHASE",
+      txt: "DNA replication occurs during S phase of the cell cycle.",
+      q: "During which phase is DNA replicated?",
+      opts: ["G1","S","G2","M"],
+      ans: 1,
+      why: "S phase is the synthesis phase.",
+      anim: () => VIZ.timeline("S")
+    },
+    {
+      event: "MITOSIS",
+      txt: "Mitosis distributes replicated chromosomes into two identical daughter cells.",
+      q: "What is the outcome of mitosis?",
+      opts: [
+        "Four haploid cells",
+        "Two genetically identical diploid cells",
+        "Two haploid cells",
+        "Genetic variation"
+      ],
+      ans: 1,
+      why: "Mitosis preserves genetic identity and chromosome number.",
+      anim: () => VIZ.mitosis()
+    },
+    {
+      event: "CHECKPOINTS",
+      txt: "Cell cycle checkpoints prevent damaged DNA from being passed to daughter cells.",
+      q: "What is the primary purpose of checkpoints?",
+      opts: [
+        "Speed up division",
+        "Prevent mutation transmission",
+        "Increase chromosome number",
+        "Trigger meiosis"
+      ],
+      ans: 1,
+      why: "Checkpoints maintain genomic integrity.",
+      anim: () => VIZ.checkpoint()
+    },
+    {
+      event: "MUTATION",
+      txt: "Mutations are permanent changes in DNA sequence that may alter gene function.",
+      q: "What best describes a mutation?",
+      opts: [
+        "Temporary DNA damage",
+        "A permanent DNA sequence change",
+        "A protein misfolding",
+        "Chromosome separation"
+      ],
+      ans: 1,
+      why: "Mutations permanently alter DNA sequence.",
+      anim: () => VIZ.mutation()
+    }
+  ],
+
+  runMatrixSplash() {
+    document.getElementById('s1').classList.remove('active');
+    const layer = document.getElementById('matrix-layer');
+    const text = document.getElementById('mt');
+    layer.style.display = 'flex';
+
+    const audio = document.getElementById('bgm');
+    audio.volume = 0.4;
+    audio.play().catch(()=>{});
+
+    setTimeout(() => text.classList.add('m-hit'), 50);
+    setTimeout(() => {
+      text.classList.add('m-blast');
+      setTimeout(() => {
+        layer.style.display = 'none';
+        document.getElementById('s3').classList.add('active');
+        this.initVortex();
+      }, 600);
+    }, 2200);
+  },
+
+  initVortex() {
+    const container = document.getElementById('vortex-container');
+    this.syllabus.forEach((t,i)=>{
+      const el=document.createElement('div');
+      el.className='vortex-item';
+      el.innerText=t;
+      el.style.setProperty('--angle', (i/this.syllabus.length)*1800 + 'deg');
+      el.style.animationDelay=(i*0.2)+'s';
+      container.appendChild(el);
+    });
+  },
+
+  goLab() {
+    this.op = document.getElementById('un').value || "OPERATOR";
+    document.getElementById('op-disp').innerText = this.op;
+    document.getElementById('rep-name').innerText = this.op;
+    document.getElementById('rep-date').innerText = new Date().toLocaleDateString();
+    document.getElementById('s3').classList.remove('active');
+    document.getElementById('lab').classList.add('active');
+  },
+
+  toggleAudio() {
+    const a=document.getElementById('bgm');
+    const b=document.getElementById('mute-btn');
+    if(this.audioOn){a.pause();b.innerText="🔇 MUSIC: OFF";this.audioOn=false;}
+    else{a.play().catch(()=>{});b.innerText="🔊 MUSIC: ON";this.audioOn=true;}
+  },
+
+  step() {
+    if(this.idx >= this.data.length){
+      this.generateReport();
+      document.getElementById('lab').classList.remove('active');
+      document.getElementById('report-card').classList.add('active');
+      return;
+    }
+
+    const cur=this.data[this.idx];
+    document.getElementById('next-btn').style.display='none';
+
+    const log=document.createElement('div');
+    log.className='brief-entry';
+    log.innerHTML=`<b style="color:var(--accent)">STEP ${this.idx+1}: ${cur.event}</b><br>${cur.txt}`;
+    document.getElementById('brief-txt').prepend(log);
+
+    cur.anim();
+
+    setTimeout(()=>{
+      document.getElementById('q-txt').innerText=cur.q;
+      const opts=document.getElementById('q-opts');opts.innerHTML='';
+      cur.opts.forEach((o,i)=>{
+        const b=document.createElement('button');
+        b.className='opt-btn';
+        b.innerText=o;
+        b.onclick=()=>this.check(i);
+        opts.appendChild(b);
+      });
+      document.getElementById('quiz-box').style.display='block';
+    },1200);
+  },
+
+  check(i){
+    const cur=this.data[this.idx];
+    const btns=document.querySelectorAll('.opt-btn');
+    this.total++;
+    btns.forEach(b=>b.onclick=null);
+
+    const correct=i===cur.ans;
+    this.results.push({
+      step:this.idx+1,
+      topic:cur.event,
+      question:cur.q,
+      status:correct?"PASS":"FAIL",
+      notes:cur.why
+    });
+
+    if(correct){
+      this.score++;
+      btns[i].classList.add('correct');
+    }else{
+      btns[i].classList.add('wrong');
+      btns[cur.ans].classList.add('correct');
+    }
+
+    document.getElementById('score-disp').innerText=this.score+"/"+this.total;
+
+    setTimeout(()=>{
+      document.getElementById('quiz-box').style.display='none';
+      this.idx++;
+      document.getElementById('next-btn').style.display='block';
+    },2000);
+  },
+
+  generateReport(){
+    document.getElementById('rep-score').innerText=this.score+" / "+this.total;
+    const c=document.getElementById('worksheet-content');
+    let html='<table class="worksheet-table"><tr><th>Step</th><th>Topic</th><th>Question</th><th>Result</th><th>Notes</th></tr>';
+    this.results.forEach(r=>{
+      html+=`<tr>
+        <td>${r.step}</td>
+        <td>${r.topic}</td>
+        <td>${r.question}</td>
+        <td class="${r.status==='PASS'?'status-pass':'status-fail'}">${r.status}</td>
+        <td>${r.notes}</td>
+      </tr>`;
+    });
+    html+='</table>';
+    c.innerHTML=html;
+  }
+};
+
+/* VISUALS (procedural placeholders — same pattern as your other labs) */
+const VIZ = {
+  clear(){ document.getElementById('viz-body').innerHTML=''; },
+  dna(){ this.clear(); document.getElementById('viz-body').innerHTML='<div class="dna show"></div>'; },
+  gene(){ this.clear(); document.getElementById('viz-body').innerHTML='<div class="dna show"><div class="gene-highlight show"></div></div>'; },
+  histone(){ this.clear(); document.getElementById('viz-body').innerHTML='<div class="histone-row show"><div class="bead"><div class="wrap"></div></div><div class="bead"><div class="wrap"></div></div><div class="bead"><div class="wrap"></div></div></div>'; },
+  chromosome(){ this.clear(); document.getElementById('viz-body').innerHTML='<div class="chromosome show"><div class="arm a1"></div><div class="arm a2"></div><div class="centromere"></div></div>'; },
+  replication(){ this.clear(); document.getElementById('viz-body').innerHTML='<div class="fork show"><div class="strand"><div class="rail l"></div><div class="rail r"></div></div><div class="arrow-big">⇢</div><div class="strand"><div class="rail l"></div><div class="rail r"></div></div></div>'; },
+  timeline(active){ this.clear(); document.getElementById('viz-body').innerHTML=`<div class="timeline show"><div class="tl-row"><div class="tl-box ${active==='G1'?'active':''}">G1</div><div class="tl-box ${active==='S'?'active':''}">S</div><div class="tl-box ${active==='G2'?'active':''}">G2</div><div class="tl-box ${active==='M'?'active':''}">M</div></div><div class="tl-caption">DNA replication occurs during S phase.</div></div>`; },
+  mitosis(){ this.clear(); document.getElementById('viz-body').innerHTML='<div class="complete show"><h2>MITOSIS COMPLETE</h2><p>Two identical daughter cells produced.</p></div>'; },
+  checkpoint(){ this.clear(); document.getElementById('viz-body').innerHTML='<div class="gates show"><div class="gate"><div class="gtitle">G1</div><div class="gsub">Damage check</div></div><div class="gate"><div class="gtitle">G2</div><div class="gsub">Replication complete</div></div><div class="gate"><div class="gtitle">M</div><div class="gsub">Spindle check</div></div></div>'; },
+  mutation(){ this.clear(); document.getElementById('viz-body').innerHTML='<div class="mutation show"><div class="seq"><div class="base">A</div><div class="base">T</div><div class="base">G</div><div class="base mut">C</div><div class="base">A</div><div class="base">T</div></div><div class="mut-caption">Point mutation alters sequence.</div></div>'; }
+};
+</script>
+</body>
+</html>
